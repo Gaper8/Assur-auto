@@ -1,10 +1,10 @@
 
 package fr.td;
 
-import fr.td.domaine.Dossier;
-import fr.td.domaine.DossierId;
-import fr.td.domaine.Montant;
-import fr.td.domaine.Responsabilite;
+import fr.td.gestionDossierSinistre.Dossier;
+import fr.td.indemnisation.DossierId;
+import fr.td.indemnisation.Montant;
+import fr.td.indemnisation.Responsabilite;
 
 import static fr.td.Verificateur.*;
 

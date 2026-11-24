@@ -1,4 +1,4 @@
-package fr.td.domaine;
+package fr.td.indemnisation;
 
 public record DossierId(String valeur) {
 

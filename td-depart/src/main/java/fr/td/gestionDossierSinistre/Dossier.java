@@ -1,4 +1,7 @@
-package fr.td.domaine;
+package fr.td.gestionDossierSinistre;
+
+import fr.td.indemnisation.DossierId;
+import fr.td.indemnisation.Montant;
 
 import java.util.Objects;
 
