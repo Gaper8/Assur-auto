@@ -1,3 +1,4 @@
+
 package fr.td.indemnisation;
 
 import java.util.Objects;
@@ -12,41 +13,58 @@ public class Dossier {
         this.id = Objects.requireNonNull(id);
     }
 
-    // A8 : calcul pour un vehicule economiquement irreparable (VEI).
-    public Montant proposerIndemniteVEI(
-            Montant coutReparation,
-            Montant valeurVehicule,
+    // A8 : calcul pour un vehicule economiquement irreparable.
+    public IndemniteCalculee calculerIndemniteVEI(
+            RapportExpertise rapport,
             Montant franchise) {
 
-        if (coutReparation.euros() <= valeurVehicule.euros()) {
+        Objects.requireNonNull(rapport);
+        Objects.requireNonNull(franchise);
+
+        if (!rapport.economiquementIrreparable()) {
             throw new IllegalArgumentException(
                     "A8 : ce vehicule n'est pas VEI."
             );
         }
 
-        indemniteProposee = new Montant(
-                valeurVehicule.euros() - franchise.euros()
+        Montant montant = new Montant(
+                rapport.valeurVehicule().euros()
+                        - franchise.euros()
         );
 
-        return indemniteProposee;
+        indemniteProposee = montant;
+
+        return new IndemniteCalculee(id, montant);
     }
 
     // A11 : une seule contestation apres une proposition.
-    public void contesterIndemnite() {
+    public PropositionIndemnisationContestee contesterIndemnite() {
 
         if (indemniteProposee == null) {
             throw new IllegalStateException(
-                    "A11 : aucune indemnite n'a ete proposee."
+                    "A11 : aucune indemnite proposee."
             );
         }
 
         if (dejaConteste) {
             throw new IllegalStateException(
-                    "A11 : une seule contestation est autorisee."
+                    "A11 : deja contestee."
             );
         }
 
         dejaConteste = true;
+
+        return new PropositionIndemnisationContestee(
+                id, indemniteProposee
+        );
+    }
+
+    public Montant indemniteProposee() {
+        return indemniteProposee;
+    }
+
+    public boolean dejaConteste() {
+        return dejaConteste;
     }
 
     @Override
@@ -58,13 +76,5 @@ public class Dossier {
     @Override
     public int hashCode() {
         return id.hashCode();
-    }
-
-    public boolean getDejaConteste() {
-        return dejaConteste;
-    }
-
-    public void setDejaConteste(boolean dejaConteste) {
-        dejaConteste = dejaConteste;
     }
 }
