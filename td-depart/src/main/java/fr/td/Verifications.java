@@ -436,6 +436,137 @@ public class Verifications {
             attendu(false, autreExpertise.demandeEnregistree());
         });
 
+        // SC1 : cas nominal - M. Diallo
+        verifier("SC1", "M. Diallo : evaluation acceptee", () -> {
+            DossierId id = new DossierId("DIALLO-SC1");
+            Dossier dossier = new Dossier(id);
+            Expertise expertise = new Expertise(id);
+
+            LocalDate date = LocalDate.of(2026, 11, 10);
+
+            // Enregistrer les dommages et la responsabilite
+            DommagesEstimesEtResponsabiliteDeterminee evenement =
+                    dossier.enregistrerEvaluation(
+                            new Montant(900),
+                            50,
+                            date
+                    );
+
+            // Verifier l'evenement produit
+            attendu(
+                    new DommagesEstimesEtResponsabiliteDeterminee(
+                            id,
+                            new Montant(900),
+                            new Responsabilite(50),
+                            date
+                    ),
+                    evenement
+            );
+
+            // A7 : pas d'expertise obligatoire pour 900 euros
+            attendu(
+                    Optional.empty(),
+                    new DemanderExpertiseSiNecessaire().quand(
+                            evenement,
+                            expertise
+                    )
+            );
+
+            attendu(false, expertise.demandeEnregistree());
+        });
+
+        // SC2 : cas de refus - M. Lambert
+        verifier("SC2", "M. Lambert : deuxieme contestation refusee", () -> {
+            DossierId id = new DossierId("LAMBERT-SC2");
+            Dossier dossier = new Dossier(id);
+
+            LocalDate date = LocalDate.of(2026, 11, 9);
+
+            // Enregistrer l'evaluation
+            attendu(
+                    new DommagesEstimesEtResponsabiliteDeterminee(
+                            id,
+                            new Montant(4800),
+                            new Responsabilite(100),
+                            date
+                    ),
+                    dossier.enregistrerEvaluation(
+                            new Montant(4800),
+                            100,
+                            date
+                    )
+            );
+
+            // A8 : calculer l'indemnite VEI
+            attendu(
+                    new IndemniteCalculee(id, new Montant(2900)),
+                    dossier.calculerIndemniteVEI(
+                            rapportVEI(),
+                            new Montant(300)
+                    )
+            );
+
+            // A11 : premiere contestation acceptee
+            attendu(
+                    new PropositionIndemnisationContestee(
+                            id,
+                            new Montant(2900)
+                    ),
+                    dossier.contesterIndemnite()
+            );
+
+            // A11 : deuxieme contestation refusee
+            refuse(dossier::contesterIndemnite);
+
+            // Le dossier n'a pas ete modifie par le refus
+            attendu(true, dossier.dejaConteste());
+            attendu(new Montant(2900), dossier.indemniteProposee());
+        });
+
+
+        // SC3 : M. Lambert - policy A7
+        verifier("SC3", "M. Lambert : expertise demandee", () -> {
+            DossierId id = new DossierId("LAMBERT-SC3");
+
+            Dossier dossier = new Dossier(id);
+            Expertise expertise = new Expertise(id);
+
+            LocalDate date = LocalDate.of(2026, 11, 11);
+
+            // 1. Commande sur l'agregat principal
+            DommagesEstimesEtResponsabiliteDeterminee evenement =
+                    dossier.enregistrerEvaluation(
+                            new Montant(4800),
+                            100,
+                            date
+                    );
+
+            // 2. Evenement attendu
+            attendu(
+                    new DommagesEstimesEtResponsabiliteDeterminee(
+                            id,
+                            new Montant(4800),
+                            new Responsabilite(100),
+                            date
+                    ),
+                    evenement
+            );
+
+            // 3. La policy appelle Expertise.demander()
+            // 4. Expertise produit l'evenement ExpertiseDemandee
+            attendu(
+                    Optional.of(new ExpertiseDemandee(id, date)),
+                    new DemanderExpertiseSiNecessaire().quand(
+                            evenement,
+                            expertise
+                    )
+            );
+
+            // 5. Verification de l'etat du second agregat
+            attendu(true, expertise.demandeEnregistree());
+        });
+
+
         bilan();
     }
 }
