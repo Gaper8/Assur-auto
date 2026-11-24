@@ -1,11 +1,14 @@
 
 package fr.td.indemnisation;
 
+import java.time.LocalDate;
 import java.util.Objects;
 
 public class Dossier {
 
     private final DossierId id;
+    private Montant dommagesEstimes;
+    private Responsabilite responsabilite;
     private Montant indemniteProposee;
     private boolean dejaConteste;
 
@@ -13,7 +16,28 @@ public class Dossier {
         this.id = Objects.requireNonNull(id);
     }
 
-    // A8 : calcul pour un vehicule economiquement irreparable.
+    // A4 : responsabilite de 0, 50 ou 100 %.
+    public DommagesEstimesEtResponsabiliteDeterminee enregistrerEvaluation(
+            Montant dommages,
+            int pourcentageResponsabilite,
+            LocalDate date) {
+
+        Objects.requireNonNull(dommages);
+        Objects.requireNonNull(date);
+
+        Responsabilite nouvelleResponsabilite =
+                new Responsabilite(pourcentageResponsabilite);
+
+        // Modification seulement apres validation.
+        this.dommagesEstimes = dommages;
+        this.responsabilite = nouvelleResponsabilite;
+
+        return new DommagesEstimesEtResponsabiliteDeterminee(
+                id, dommages, nouvelleResponsabilite, date
+        );
+    }
+
+    // A8 : indemnisation d'un vehicule VEI.
     public IndemniteCalculee calculerIndemniteVEI(
             RapportExpertise rapport,
             Montant franchise) {
@@ -23,21 +47,26 @@ public class Dossier {
 
         if (!rapport.economiquementIrreparable()) {
             throw new IllegalArgumentException(
-                    "A8 : ce vehicule n'est pas VEI."
+                    "A8 : vehicule non VEI."
+            );
+        }
+
+        if (franchise.euros() > rapport.valeurVehicule().euros()) {
+            throw new IllegalArgumentException(
+                    "A8 : franchise superieure a la valeur du vehicule."
             );
         }
 
         Montant montant = new Montant(
-                rapport.valeurVehicule().euros()
-                        - franchise.euros()
+                rapport.valeurVehicule().euros() - franchise.euros()
         );
 
-        indemniteProposee = montant;
+        this.indemniteProposee = montant;
 
         return new IndemniteCalculee(id, montant);
     }
 
-    // A11 : une seule contestation apres une proposition.
+    // A11 : une seule contestation apres proposition.
     public PropositionIndemnisationContestee contesterIndemnite() {
 
         if (indemniteProposee == null) {
@@ -48,7 +77,7 @@ public class Dossier {
 
         if (dejaConteste) {
             throw new IllegalStateException(
-                    "A11 : deja contestee."
+                    "A11 : indemnite deja contestee."
             );
         }
 
@@ -57,6 +86,14 @@ public class Dossier {
         return new PropositionIndemnisationContestee(
                 id, indemniteProposee
         );
+    }
+
+    public Montant dommagesEstimes() {
+        return dommagesEstimes;
+    }
+
+    public Responsabilite responsabilite() {
+        return responsabilite;
     }
 
     public Montant indemniteProposee() {
