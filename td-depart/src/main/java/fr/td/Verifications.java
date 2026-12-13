@@ -426,14 +426,60 @@ public class Verifications {
 
             attendu(false, autreExpertise.demandeEnregistree());
 
-            // Refus d'une demande automatique sous le seuil A7.
-            refuse(() -> autreExpertise.demander(
-                    autreId,
-                    new Montant(900),
-                    date
-            ));
+            // En dessous de 1500 euros, l'expertise n'est
+            // pas obligatoire, mais une demande reste possible.
+            attendu(
+                    new ExpertiseDemandee(autreId, date),
+                    autreExpertise.demander(
+                            autreId,
+                            new Montant(900),
+                            date
+                    )
+            );
 
-            attendu(false, autreExpertise.demandeEnregistree());
+            attendu(true, autreExpertise.demandeEnregistree());
+
+
+            // A5 : M. Diallo est assure tous risques.
+            Montant franchise = new CalculFranchise().calculer(
+                    Garantie.TOUS_RISQUES,
+                    new Responsabilite(50),
+                    false,
+                    false
+            );
+
+            attendu(new Montant(300), franchise);
+
+        });
+
+        verifier("A7-LIM", "seuil de 1500 euros", () -> {
+            LocalDate date = LocalDate.of(2026, 11, 11);
+            DemanderExpertiseSiNecessaire policy =
+                    new DemanderExpertiseSiNecessaire();
+
+            DossierId id1 = new DossierId("SEUIL-1500");
+            Dossier dossier1 = new Dossier(id1);
+            Expertise expertise1 = new Expertise(id1);
+
+            var evenement1 = dossier1.enregistrerEvaluation(
+                    new Montant(1500), 50, date
+            );
+
+            attendu(Optional.empty(), policy.quand(evenement1, expertise1));
+            attendu(false, expertise1.demandeEnregistree());
+
+            DossierId id2 = new DossierId("SEUIL-1501");
+            Dossier dossier2 = new Dossier(id2);
+            Expertise expertise2 = new Expertise(id2);
+
+            var evenement2 = dossier2.enregistrerEvaluation(
+                    new Montant(1501), 50, date
+            );
+
+            attendu(
+                    Optional.of(new ExpertiseDemandee(id2, date)),
+                    policy.quand(evenement2, expertise2)
+            );
         });
 
         // SC1 : cas nominal - M. Diallo
@@ -565,6 +611,21 @@ public class Verifications {
             // 5. Verification de l'etat du second agregat
             attendu(true, expertise.demandeEnregistree());
         });
+
+
+        verifier("EXP", "une expertise ne concerne pas un autre dossier", () -> {
+            DossierId id = new DossierId("LAMBERT-EXP");
+            Expertise expertise = new Expertise(id);
+
+            refuse(() -> expertise.demander(
+                    new DossierId("AUTRE-DOSSIER"),
+                    new Montant(4800),
+                    LocalDate.of(2026, 11, 11)
+            ));
+
+            attendu(false, expertise.demandeEnregistree());
+        });
+
 
 
         bilan();

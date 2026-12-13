@@ -29,12 +29,6 @@ public class Expertise {
             );
         }
 
-        if (dommages.euros() <= 1500) {
-            throw new IllegalArgumentException(
-                    "A7 : expertise non obligatoire pour ces dommages."
-            );
-        }
-
         demandeEnregistree = true;
 
         return new ExpertiseDemandee(dossierId, date);
